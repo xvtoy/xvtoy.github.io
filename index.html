@@ -113,6 +113,8 @@ input[type=range].hue::-moz-range-thumb{background:#fff;box-shadow:0 0 0 2px #00
 .slot span:nth-child(2){opacity:.75}
 .slot .chip{padding:5px 8px;margin-left:3px;font-size:13px}
 .slot .chip:disabled{opacity:.3;pointer-events:none}
+#shp{position:absolute;left:50%;bottom:10px;z-index:6;transform:translate(-50%,18px) scale(.9);opacity:0;visibility:hidden;zoom:var(--ui,.8);transition:transform .45s var(--sp-d),opacity .2s var(--ef-f),visibility 0s .45s}
+#shp.on{transform:translate(-50%,0);opacity:1;visibility:visible;transition-delay:0s}
 #fps2{font-size:12px;font-weight:700;opacity:.8;background:color-mix(in srgb,var(--sf) 85%,transparent);border-radius:12px;padding:6px 10px}
 #hudb{position:fixed;left:0;right:0;bottom:0;z-index:6;display:flex;flex-direction:column;gap:8px;padding:10px calc(12px + env(safe-area-inset-right,0px)) calc(10px + env(safe-area-inset-bottom,0px)) calc(12px + env(safe-area-inset-left,0px));background:var(--sf);border-radius:22px 22px 0 0;box-shadow:0 -4px 20px #0004}
 body.float #sw{position:fixed;inset:0}
@@ -144,7 +146,8 @@ body.help #hint{display:block}
 <body>
 <div id="app">
   <div id="sw"><div id="stage"><div id="wrap"><canvas id="c"></canvas></div></div>
-    <div id="tr"><button class="chip" onclick="toggleSet()" title="Настройки">⚙</button></div></div>
+    <div id="tr"><button class="chip" onclick="toggleSet()" title="Настройки">⚙</button></div>
+    <div id="shp" class="grp"><button class="chip ic" data-s="rect" title="Куб">▭</button><button class="chip ic" data-s="tri" title="Треугольник">△</button><button class="chip ic" data-s="ball" title="Шар">◯</button><button class="chip ic" data-s="dia" title="Ромб">◇</button><button class="chip ic" data-s="star" title="Звезда">★</button><button class="chip ic" data-s="heart" title="Сердце">♥</button></div></div>
   <div id="split"><i></i></div>
   <div id="win">
   <div id="top"><h1>s&amp;lab</h1><span id="fps">–</span><div class="row"><button class="chip" id="bu" onclick="undo()">↶</button><button class="chip" id="br" onclick="redo()">↷</button><button class="chip" id="bp" onclick="pause()">⏸</button><button class="chip" onclick="clearAll()">🗑</button><button class="chip" onclick="toggleFloat()">⧉</button><button class="chip" onclick="toggleHud()" title="Интерфейс на экране (H)">🎛</button><button class="chip" onclick="toggleMin()">▁</button><button class="chip" onclick="toggleHelp()">?</button></div></div>
@@ -270,8 +273,8 @@ function heat(i,x,y,t){
   for(let q=0;q<4;q++){const j=nb4(x,y,q);if(j<0)continue;
     if(T[j]){const hj=HT[j];if(hj<h){const e=(h-hj)*ck,d=(e|0)+(Math.random()<e%1?1:0);if(d){h-=d;HT[j]=hj+d}}}}
   {const b=(y>>2)*PW+(x>>2),ta=TA[b];
-    if(h>ta){const e=(h-ta)*.04,d=(e|0)+(Math.random()<e%1?1:0);if(d){h-=d;TA[b]=Math.min(255,ta+d/6)}}
-    else if(ta>h+1){const e=(ta-h)*.06,d=(e|0)+(Math.random()<e%1?1:0);if(d){h+=d;TA[b]=Math.max(0,ta-d/6)}}}
+    if(h>ta){const e=(h-ta)*.002,d=(e|0)+(Math.random()<e%1?1:0);if(d){h-=d;TA[b]=Math.min(255,ta+d/6)}}
+    else if(ta>h+1){const e=(ta-h)*.004,d=(e|0)+(Math.random()<e%1?1:0);if(d){h+=d;TA[b]=Math.max(0,ta-d/6)}}}
   HT[i]=h;
   const r=Math.random();
   if(t===WATER||t===SLTW){if(h>=85?r<.3:h>=55&&r<(h-55)/1500){T[i]=STEAM;L[i]=0;HT[i]=30;return 1}}
@@ -300,9 +303,9 @@ function astep(){
     if(y<PH-1&&!PB[b+PW]){sp+=PP[b+PW];st+=TA[b+PW];c++}
     const p=PP[b],ta=TA[b],up=y>0&&!PB[b-PW],dn=y<PH-1&&!PB[b+PW];
     const pn=(c?p+(sp/c-p)*.45:p)*.992;
-    let tn=c?ta+(st/c-ta)*.12:ta;
-    tn=tn*(up?.75:1)+(dn?TA[b+PW]*.25:0);
-    PQ[b]=pn;TQ[b]=tn<.05?0:tn*.985;
+    let tn=c?ta+(st/c-ta)*.05:ta;
+    tn=tn*(up?.92:1)+(dn?TA[b+PW]*.08:0);
+    PQ[b]=pn;TQ[b]=tn<.05?0:tn*.9995;
     const a=pn<0?-pn:pn;if(a>mx)mx=a}
   let s=PP;PP=PQ;PQ=s;s=TA;TA=TQ;TQ=s;
   for(let k=0;k<SRC.length;k+=2){const b=SRC[k],v=SRC[k+1];PP[b]=v>0?Math.max(PP[b],v):Math.min(PP[b],v)}
@@ -358,7 +361,7 @@ function explode(cx,cy,r){
 function upd(i,x,y,t){
   const k=K[t],rn=Math.random();let l=L[i];
   const bb=(y>>2)*PW+(x>>2);
-  if(HT[i]){if(heat(i,x,y,t))return}else if(TA[bb]>3&&rn<.15){const d=Math.max(1,(TA[bb]*.25)|0);HT[i]=Math.min(255,d);TA[bb]=Math.max(0,TA[bb]-d/6)}
+  if(HT[i]){if(heat(i,x,y,t))return}else if(TA[bb]>6&&rn<.06){const d=Math.max(1,(TA[bb]*.08)|0);HT[i]=Math.min(255,d);TA[bb]=Math.max(0,TA[bb]-d/6)}
   if(PACT&&k!=='s'&&k!=='f'&&pushP(i,x,y,t,k,bb))return;
   if(k==='f'){
     {const bi=(y>>2)*PW+(x>>2),hb=t===PLASMA?10:6;TA[bi]=Math.min(255,TA[bi]+(t===PLASMA?2:1.2));
@@ -451,7 +454,7 @@ function step(){
 }
 
 /* ---------- render ---------- */
-const BG=0xff140f0c;let down=false,cur=null,sx=0,sy=0,lx=0,ly=0,run=true,tool='brush',mat=SAND,cat='Порошки',erase=false,hov=null,UI=.8,VZ=1,VX=0,VY=0,pan=null,pg=null,PR=[],pidx=0,curRoute=null,ph=0,ps=.75,pv=1,recent=[],palClosed=false,pbp=null,ovl=0;
+const BG=0xff140f0c;let down=false,cur=null,sx=0,sy=0,lx=0,ly=0,run=true,tool='brush',mat=SAND,cat='Порошки',erase=false,hov=null,UI=.8,VZ=1,VX=0,VY=0,pan=null,pg=null,PR=[],pidx=0,curRoute=null,ph=0,ps=.75,pv=1,recent=[],palClosed=false,pbp=null,ovl=0,shape='rect';
 function draw(){
   const lit=[];
   for(let i=0;i<N;i++){
@@ -461,25 +464,25 @@ function draw(){
       if(t===FIRE){r=255;g=60+h*170;b=h*90}else{r=130+h*100;g=150+h*80;b=255}}
     else if(COND[t]&&l>0){r=190;g=235;b=255;f=1}
     else if(t===SPARK){r=255;g=255;b=170;f=1}
-    else if(t>=LEDR&&t<=LEDB){const q=l>0?.5+.8*Math.min(1,l/20):.3;r*=q;g*=q;b*=q;f=1;if(l>0)lit.push(i)}
+    else if(t>=LEDR&&t<=LEDB){const q=l>0?.5+.8*Math.min(1,l/20):.3,pl=PC[i];if(pl){r=pl>>16&255;g=pl>>8&255;b=pl&255}r*=q;g*=q;b*=q;f=1;if(l>0)lit.push(i)}
     else if(t===PUMP){const c=((l-(fr>>1))&3)*18;r=90+c;g=102+c;b=125+c;f=1}
     else if(t===SPNG){const q=Math.min(1,l/40);r*=1-.45*q;g*=1-.35*q;b*=1-.1*q}
     else if(t===URAN){const q=Math.min(1,l/900);r=125+130*q;g=255;b=58+150*q;f=1}
     else if(t===LAVA)f=.8+((NZ[i]+fr*3)%255)*.0009;
     else if(t===STEAM||t===SMOKE){const a=t===STEAM?.4:.55;r=12+(r-12)*a;g=15+(g-15)*a;b=20+(b-20)*a;f=1}
     const hh=HT[i];if(hh>8&&t!==FIRE&&t!==PLASMA&&t!==LAVA){const w=Math.min(1,hh/170);r+=(255-r)*w*.65;g+=(205-g)*w*.6;b+=(40-b)*w*.7}
-    const pc=PC[i];if(pc&&t!==FIRE&&t!==PLASMA&&!(COND[t]&&l>0)&&!(isLed(t)&&l>0)){r=r*.25+(pc>>16&255)*.75;g=g*.25+(pc>>8&255)*.75;b=b*.25+(pc&255)*.75}
+    const pc=PC[i];if(pc&&t!==FIRE&&t!==PLASMA&&!(COND[t]&&l>0)&&!isLed(t)){r=r*.25+(pc>>16&255)*.75;g=g*.25+(pc>>8&255)*.75;b=b*.25+(pc&255)*.75}
     px[i]=0xff000000|(Math.min(255,b*f)|0)<<16|(Math.min(255,g*f)|0)<<8|(Math.min(255,r*f)|0);
   }
-  for(const i of lit){const x=i%W,y=i/W|0,t=T[i];
+  for(const i of lit){const x=i%W,y=i/W|0,t=T[i],pl=PC[i],lr=pl?pl>>16&255:CR[t],lg=pl?pl>>8&255:CG[t],lb=pl?pl&255:CB[t];
     for(let dy=-2;dy<=2;dy++)for(let dx=-2;dx<=2;dx++){const a=x+dx,b=y+dy;if(a<0||b<0||a>=W||b>=H)continue;const j=b*W+a;if(T[j])continue;
       const q=Math.max(0,1-Math.hypot(dx,dy)/3)*.4,c=px[j];
-      px[j]=0xff000000|Math.min(255,(c>>16&255)+CB[t]*q)<<16|Math.min(255,(c>>8&255)+CG[t]*q)<<8|Math.min(255,(c&255)+CR[t]*q)}}
+      px[j]=0xff000000|Math.min(255,(c>>16&255)+lb*q)<<16|Math.min(255,(c>>8&255)+lg*q)<<8|Math.min(255,(c&255)+lr*q)}}
   ctx.putImageData(img,0,0);drawOv();drawFx();
   if(down&&cur&&(tool==='line'||tool==='rect'||tool==='frame')){
     ctx.strokeStyle='rgba(255,255,255,.85)';ctx.lineWidth=1;ctx.beginPath();
     if(tool==='line'){ctx.moveTo(sx+.5,sy+.5);ctx.lineTo(cur[0]+.5,cur[1]+.5)}
-    else ctx.rect(Math.min(sx,cur[0])+.5,Math.min(sy,cur[1])+.5,Math.abs(cur[0]-sx),Math.abs(cur[1]-sy));
+    else shapePath(Math.min(sx,cur[0]),Math.min(sy,cur[1]),Math.max(sx,cur[0]),Math.max(sy,cur[1]));
     ctx.stroke()}
   if(hov)drawCursor();
 }
@@ -536,9 +539,30 @@ function pumps(){
   }}
 const dab=(x,y)=>{if(tool==='heat')return heatDab(x,y);if(tool==='paint')return paintDab(x,y);if(cm()===PUMP)pumpTrack(x,y);brush(x,y,K[cm()]==='s'||erase?1:.5,tool==='cube')};
 function ln(x0,y0,x1,y1,f){const n=Math.max(Math.abs(x1-x0),Math.abs(y1-y0),1);for(let k=0;k<=n;k++)f(Math.round(x0+(x1-x0)*k/n),Math.round(y0+(y1-y0)*k/n))}
+function inS(s,u,v){
+  if(s==='tri')return v>=-1&&v<=1&&Math.abs(u)<=(v+1)/2;
+  if(s==='ball')return u*u+v*v<=1;
+  if(s==='dia')return Math.abs(u)+Math.abs(v)<=1;
+  if(s==='star'){const r=Math.hypot(u,v);if(r>1)return false;const sg=1.2566370614359172;let a=Math.atan2(v,u)+Math.PI/2;a=((a%sg)+sg)%sg;const f=a<sg/2?a/(sg/2):(sg-a)/(sg/2);return r<=1-.58*f}
+  if(s==='heart'){const x=u*1.3,y=-v*1.3+.15,k=x*x+y*y-1;return k*k*k-x*x*y*y*y<=0}
+  return true}
+function shapePath(a,c,b,d){const cx=(a+b)/2+.5,cy=(c+d)/2+.5,hw=(b-a)/2+.5,hh=(d-c)/2+.5;
+  if(shape==='ball'){ctx.ellipse(cx,cy,hw,hh,0,0,6.283);return}
+  let pts=null;
+  if(shape==='tri')pts=[[0,-1],[1,1],[-1,1]];
+  else if(shape==='dia')pts=[[0,-1],[1,0],[0,1],[-1,0]];
+  else if(shape==='star'){pts=[];for(let i=0;i<10;i++){const r=i%2?.42:1,an=-Math.PI/2+i*Math.PI/5;pts.push([Math.cos(an)*r,Math.sin(an)*r])}}
+  else if(shape==='heart'){pts=[];for(let i=0;i<40;i++){const t=i/40*6.283;pts.push([16*Math.pow(Math.sin(t),3)/16,(-(13*Math.cos(t)-5*Math.cos(2*t)-2*Math.cos(3*t)-Math.cos(4*t))-2.5)/14.5])}}
+  if(!pts){ctx.rect(a+.5,c+.5,b-a,d-c);return}
+  pts.forEach((p,i)=>i?ctx.lineTo(cx+p[0]*hw,cy+p[1]*hh):ctx.moveTo(cx+p[0]*hw,cy+p[1]*hh));ctx.closePath()}
 function rectDraw(x0,y0,x1,y1,frame){
   const a=Math.min(x0,x1),b=Math.max(x0,x1),c=Math.min(y0,y1),d=Math.max(y0,y1),t=1+Math.floor(+$('sz').value/2);
-  for(let y=c;y<=d;y++)for(let x=a;x<=b;x++){if(frame&&x>=a+t&&x<=b-t&&y>=c+t&&y<=d-t)continue;put(x,y,cm())}}
+  const cx=(a+b)/2,cy=(c+d)/2,hw=(b-a)/2+.5,hh=(d-c)/2+.5;
+  for(let y=c;y<=d;y++)for(let x=a;x<=b;x++){
+    if(shape==='rect'){if(frame&&x>=a+t&&x<=b-t&&y>=c+t&&y<=d-t)continue}
+    else{if(!inS(shape,(x-cx)/hw,(y-cy)/hh))continue;
+      if(frame&&inS(shape,(x-t-cx)/hw,(y-cy)/hh)&&inS(shape,(x+t-cx)/hw,(y-cy)/hh)&&inS(shape,(x-cx)/hw,(y-t-cy)/hh)&&inS(shape,(x-cx)/hw,(y+t-cy)/hh))continue}
+    put(x,y,cm())}}
 function fillAt(x,y){const i0=y*W+x,t0=T[i0];const m=cm();if(t0===m)return;const st=[i0];let n=0;
   while(st.length&&n<30000){const i=st.pop();if(T[i]!==t0)continue;T[i]=m;L[i]=init(m);HT[i]=0;PC[i]=0;n++;const cx=i%W;
     if(cx>0)st.push(i-1);if(cx<W-1)st.push(i+1);if(i>=W)st.push(i-W);if(i<N-W)st.push(i+W)}}
@@ -579,7 +603,7 @@ function ui(){
   $('htools').innerHTML=TICON.map(([k,ic,nm],i)=>`<button class="chip ic${k===tool?' on':''}" data-t="${k}" title="${nm} (${i+1})">${ic}</button>`).join('')+`<button class="chip ic${erase?' on':''}" data-e="1" title="Ластик (9 / E)">🧽</button>`;
 }
 document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
-  if(b.dataset.c)cat=b.dataset.c;else if(b.dataset.m){mat=+b.dataset.m;erase=false}else if(b.dataset.t){tool=b.dataset.t;palClosed=false}else if(b.dataset.e)erase=!erase;else return;ui()});
+  if(b.dataset.c)cat=b.dataset.c;else if(b.dataset.m){mat=+b.dataset.m;erase=false}else if(b.dataset.t){tool=b.dataset.t;palClosed=false}else if(b.dataset.e)erase=!erase;else if(b.dataset.s)shape=b.dataset.s;else return;ui()});
 function pause(){run=!run;$('bp').textContent=$('bp2').textContent=run?'⏸':'▶'}
 let hist=[],redoS=[];
 const snap=()=>({T:T.slice(),L:L.slice(),PC:PC.slice(),pr:PR.map(r=>({...r})),w:W,h:H});
@@ -643,6 +667,7 @@ function ui(){
   document.querySelectorAll('[data-m]').forEach(b=>b.classList.toggle('on',+b.dataset.m===mat));
   document.querySelectorAll('[data-t]').forEach(b=>b.classList.toggle('on',b.dataset.t===tool));
   document.querySelectorAll('[data-e]').forEach(b=>b.classList.toggle('on',erase));
+  document.querySelectorAll('[data-s]').forEach(b=>b.classList.toggle('on',b.dataset.s===shape));$('shp').classList.toggle('on',tool==='rect'||tool==='frame');
   $('pal').classList.toggle('on',tool==='paint'&&!palClosed);
   const d=defs[erase?0:mat];$('cur').innerHTML=`<i style="background:${d[1]}"></i>${d[0]}`;
 }
