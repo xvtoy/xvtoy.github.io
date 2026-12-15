@@ -141,12 +141,30 @@ canvas{image-rendering:pixelated;touch-action:none;display:block;cursor:crosshai
 #szl input{flex:1;accent-color:var(--ac)}
 #hint{font-size:calc(var(--u,14px)*.8);line-height:1.4;opacity:.75;margin:0;display:none}
 body.help #hint{display:block}
+
+/* ---------- multiplayer ---------- */
+#mpPanel{position:fixed;top:calc(62px + env(safe-area-inset-top,0px));right:calc(14px + env(safe-area-inset-right,0px));width:min(440px,calc(100vw - 28px));max-height:calc(100dvh - 82px);overflow:auto;z-index:55;padding:16px;border-radius:24px;background:var(--sf);color:var(--on);box-shadow:0 14px 48px #0009;display:flex;flex-direction:column;gap:12px;visibility:hidden;opacity:0;transform:translateY(-8px) scale(.97);transform-origin:top right;pointer-events:none;transition:opacity .18s,transform .25s var(--sp-d),visibility 0s .25s}
+#mpPanel.on{visibility:visible;opacity:1;transform:none;pointer-events:auto;transition-delay:0s}
+#mpPanel .mp-head{display:flex;align-items:center;justify-content:space-between;gap:10px}
+#mpPanel h2{margin:0;font-size:18px;letter-spacing:-.4px}
+#mpPanel .mp-note{font-size:12px;line-height:1.45;opacity:.72;margin:0}
+#mpPanel .mp-status{font-size:13px;font-weight:700;padding:8px 11px;border-radius:12px;background:var(--sch)}
+#mpPanel .mp-section{display:flex;flex-direction:column;gap:7px;padding:11px;border-radius:16px;background:color-mix(in srgb,var(--sch) 55%,transparent)}
+#mpPanel .mp-section b{font-size:13px}
+#mpPanel textarea{width:100%;min-height:76px;resize:vertical;border:0;outline:0;border-radius:11px;background:var(--bg);color:var(--on);padding:9px;font:11px/1.4 ui-monospace,monospace;user-select:text;-webkit-user-select:text;overflow-wrap:anywhere}
+#mpPanel textarea::placeholder{color:var(--on);opacity:.42}
+#mpPanel .mp-row{display:flex;gap:7px;flex-wrap:wrap}
+#mpPanel .mp-row .chip{flex:1;justify-content:center}
+#mpPanel .mp-close{width:32px;height:32px;padding:0;justify-content:center}
+#mpPanel .mp-status[data-state="online"]{background:#1d754b;color:#fff}
+#mpPanel .mp-status[data-state="error"]{background:#9e342b;color:#fff}
+@media(max-width:520px){#mpPanel{top:calc(58px + env(safe-area-inset-top,0px));right:8px;width:calc(100vw - 16px);padding:12px}}
 </style>
 </head>
 <body>
 <div id="app">
   <div id="sw"><div id="stage"><div id="wrap"><canvas id="c"></canvas></div></div>
-    <div id="tr"><button class="chip" onclick="toggleSet()" title="Настройки">⚙</button></div>
+    <div id="tr"><button class="chip" onclick="toggleMPPanel()" title="Мультиплеер">👥</button><button class="chip" onclick="toggleSet()" title="Настройки">⚙</button></div>
     <div id="shp" class="grp"><button class="chip ic" data-s="rect" title="Куб">▭</button><button class="chip ic" data-s="tri" title="Треугольник">△</button><button class="chip ic" data-s="ball" title="Шар">◯</button><button class="chip ic" data-s="dia" title="Ромб">◇</button><button class="chip ic" data-s="star" title="Звезда">★</button><button class="chip ic" data-s="heart" title="Сердце">♥</button></div></div>
   <div id="split"><i></i></div>
   <div id="win">
@@ -194,6 +212,31 @@ body.help #hint{display:block}
   <div class="sr"><b>s&amp;lab</b><span>v1.4</span></div>
   <div id="keys">Z — отмена · Y — повтор · Пробел — пауза · 1–9 — инструменты · 0 или E — ластик · колесо или [ ] — размер кисти · лупа (8) или Ctrl+колесо — масштаб поля, зажатое колесо — перемещение · H — интерфейс</div>
 </div>
+<div id="mpPanel" aria-label="Мультиплеер">
+  <div class="mp-head"><h2>👥 Мультиплеер s&lab</h2><button class="chip mp-close" onclick="toggleMPPanel()" title="Закрыть">✕</button></div>
+  <div class="mp-status" id="mpStatus" data-state="idle">Не подключено</div>
+  <p class="mp-note">Соединение напрямую между браузерами. Для создания комнаты обменяйтесь кодами ниже: сервер игры не нужен. Оба игрока должны открыть эту страницу по HTTPS.</p>
+  <div class="mp-section">
+    <b>1. Создать комнату — я хост</b>
+    <button class="chip" onclick="mpCreateRoom()">＋ Создать комнату</button>
+    <textarea id="mpOfferOut" readonly placeholder="Здесь появится код комнаты. Отправь его другу."></textarea>
+    <button class="chip" onclick="mpCopyCode('mpOfferOut')">Копировать код комнаты</button>
+  </div>
+  <div class="mp-section">
+    <b>2. Подключиться — я гость</b>
+    <textarea id="mpOfferIn" placeholder="Вставь сюда код комнаты, который прислал друг."></textarea>
+    <button class="chip" onclick="mpJoinRoom()">Подключиться и создать ответ</button>
+    <textarea id="mpAnswerOut" readonly placeholder="Здесь появится ответный код. Отправь его хосту."></textarea>
+    <button class="chip" onclick="mpCopyCode('mpAnswerOut')">Копировать ответ</button>
+  </div>
+  <div class="mp-section">
+    <b>3. Хост: вставь ответ друга</b>
+    <textarea id="mpAnswerIn" placeholder="Вставь сюда ответный код, который прислал друг."></textarea>
+    <button class="chip" onclick="mpAcceptAnswer()">Завершить подключение</button>
+  </div>
+  <div class="mp-row"><button class="chip" onclick="mpDisconnect()">Отключиться</button></div>
+  <p class="mp-note">Важно: используется публичный STUN Google. В некоторых сетях прямое соединение невозможно без TURN-релея, поэтому подключение не гарантируется во всех сетях. Коды комнаты действуют только для текущей попытки подключения.</p>
+</div>
 <script>
 const $=id=>document.getElementById(id);
 const [E,WALL,SAND,WATER,OIL,LAVA,ACID,FIRE,STEAM,SMOKE,IRON,WIRE,SPARK,LEDR,LEDG,LEDB,BATT,DYN,GUNP,NITRO,STONE,WOOD,GLASS,ICE,SNOW,COAL,MERC,PLANT,VOID,CLONE,GAS,ASH,RUST,THERM,PLASMA,BRICK,URAN,LN2,SALT,SLTW,SPNG,CEMENT,CONC,FUSE,C4,ANTI,FWRK,WIFI,PUMP,HEATR,COOLR,DUST,SAWD,WAX,MWAX,DESL,GOO,O2,H2,NEON,BOLT,AIR,VACU,BHOL,WHOL]=[...Array(65).keys()];
@@ -227,6 +270,7 @@ const CK=[];CK[IRON]=CK[WIRE]=.45;CK[MERC]=.4;CK[WATER]=.3;CK[WOOD]=CK[STONE]=CK
 const HOT=[];HOT[GAS]=60;HOT[OIL]=120;HOT[NITRO]=110;HOT[GUNP]=130;HOT[DYN]=170;HOT[THERM]=200;HOT[COAL]=170;
 const cv=$('c'),ctx=cv.getContext('2d'),stage=$('stage');
 let W=0,H=0,N=0,CELL=0,img,px,T,L,ST,NZ,HT,PC,PW=0,PH=0,PP,PQ,TA,TQ,PB,SRC=[],PACT=false;
+const MP={pc:null,dc:null,isHost:false,connected:false,snapshotTimer:0,snapshotBusy:false,snapshotId:0,assembly:null,guestDrawing:false,guestLast:null,remoteStroke:null,remoteRunning:true};
 const vs=()=>{const cs=getComputedStyle(stage);return[stage.clientWidth-parseFloat(cs.paddingLeft)-parseFloat(cs.paddingRight),stage.clientHeight-parseFloat(cs.paddingTop)-parseFloat(cs.paddingBottom)]};
 const minCell=(aw,ah)=>Math.max(1,Math.ceil(Math.sqrt(aw*ah/400000)*2)/2);
 function blit(sT,sL,sw,sh){
@@ -245,6 +289,7 @@ function layout(){
   const s=$('stage'),cs=getComputedStyle(s);
   const aw=s.clientWidth-parseFloat(cs.paddingLeft)-parseFloat(cs.paddingRight),ah=s.clientHeight-parseFloat(cs.paddingTop)-parseFloat(cs.paddingBottom);
   if(aw<50||ah<50)return;
+  if(MP.connected&&!MP.isHost&&W>0){cv.style.width=aw+'px';cv.style.height=ah+'px';$('zl').textContent=+CELL.toFixed(2)+'×';applyView();return}
   if(!CELL)CELL=Math.max(3,Math.min(6,Math.round(aw/110)));
   CELL=Math.max(minCell(aw,ah),Math.min(16,CELL));
   const nw=Math.max(20,Math.round(aw/CELL)),nh=Math.max(20,Math.round(ah/CELL));
@@ -574,20 +619,23 @@ cv.addEventListener('pointerdown',e=>{cv.setPointerCapture(e.pointerId);
   if(e.pointerType==='touch'){tp.set(e.pointerId,{x:e.clientX,y:e.clientY});if(tp.size===2){startPinch();return}if(tp.size>1)return}
   if(e.button===2)return;
   if(e.button===1||(tool==='lupa'&&e.button===0)){pan={x:e.clientX,y:e.clientY};e.preventDefault();return}
-  if(!e.isPrimary)return;const p=pos(e);pbp={x:p[0],y:p[1]};sx=lx=p[0];sy=ly=p[1];cur=p;save();if(tool==='paint')pushRecent(pcRGB());
+  if(!e.isPrimary)return;const p=pos(e);pbp={x:p[0],y:p[1]};sx=lx=p[0];sy=ly=p[1];cur=p;
+  if(MP.connected&&!MP.isHost){if(tool==='lupa')return;MP.guestDrawing=true;MP.guestLast=p;mpSendDraw('start',p);return}
+  save();if(tool==='paint')pushRecent(pcRGB());
   if(tool==='fill'){fillAt(sx,sy);return}down=true;if(tool==='brush'||tool==='cube'||tool==='heat'||tool==='paint')dab(sx,sy)});
 cv.addEventListener('pointerleave',()=>{hov=null;pbp=null});
 cv.addEventListener('pointermove',e=>{if(e.pointerType==='mouse'){const hp=pos(e);hov={x:hp[0],y:hp[1]};pbp=hov}else{const hp=pos(e);pbp={x:hp[0],y:hp[1]}}
   if(tp.has(e.pointerId))tp.set(e.pointerId,{x:e.clientX,y:e.clientY});
   if(pg){movePinch();return}
   if(pan){VX+=e.clientX-pan.x;VY+=e.clientY-pan.y;pan.x=e.clientX;pan.y=e.clientY;applyView();return}
+  if(MP.connected&&!MP.isHost&&MP.guestDrawing&&e.isPrimary){const p=pos(e);cur=p;MP.guestLast=p;mpSendDraw('move',p);return}
   if(!down||!e.isPrimary)return;const p=pos(e);cur=p;
   if(tool==='brush'||tool==='cube'||tool==='heat'||tool==='paint'){ln(lx,ly,p[0],p[1],dab);lx=p[0];ly=p[1]}});
-const up=e=>{curRoute=null;if(!down)return;down=false;const p=pos(e);
+const up=e=>{if(MP.connected&&!MP.isHost&&MP.guestDrawing){const p=pos(e);mpSendDraw('end',p);MP.guestDrawing=false;MP.guestLast=null;cur=null;return}curRoute=null;if(!down)return;down=false;const p=pos(e);
   if(tool==='line'){if(cm()===PUMP){PR.push({sx,sy,ex:p[0],ey:p[1],r:+$('sz').value,t:0});let kk=0;ln(sx,sy,p[0],p[1],(x,y)=>{pidx=kk++;brush(x,y,1,0)})}else ln(sx,sy,p[0],p[1],(x,y)=>brush(x,y,1,0))}
   else if(tool==='rect'||tool==='frame')rectDraw(sx,sy,p[0],p[1],tool==='frame');cur=null};
 const endP=e=>{tp.delete(e.pointerId);if(tp.size<2)pg=null;pan=null;if(e.pointerType==='touch')setTimeout(()=>{pbp=null},1500)};
-cv.addEventListener('pointerup',e=>{up(e);endP(e)});cv.addEventListener('pointercancel',e=>{down=false;cur=null;curRoute=null;endP(e)});
+cv.addEventListener('pointerup',e=>{up(e);endP(e)});cv.addEventListener('pointercancel',e=>{if(MP.connected&&!MP.isHost&&MP.guestDrawing){const p=MP.guestLast||[sx,sy];mpSendDraw('end',{0:p[0],1:p[1]});MP.guestDrawing=false;MP.guestLast=null}down=false;cur=null;curRoute=null;endP(e)});
 cv.addEventListener('contextmenu',e=>e.preventDefault());cv.addEventListener('mousedown',e=>{if(e.button===1)e.preventDefault()});
 
 /* ---------- UI ---------- */
@@ -604,18 +652,48 @@ function ui(){
 }
 document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
   if(b.dataset.c)cat=b.dataset.c;else if(b.dataset.m){mat=+b.dataset.m;erase=false}else if(b.dataset.t){tool=b.dataset.t;palClosed=false}else if(b.dataset.e)erase=!erase;else if(b.dataset.s)shape=b.dataset.s;else return;ui()});
-function pause(){run=!run;$('bp').textContent=$('bp2').textContent=run?'⏸':'▶'}
+function pause(){if(MP.connected&&!MP.isHost){mpSendObject({type:'control',action:'pause'});return}run=!run;$('bp').textContent=$('bp2').textContent=run?'⏸':'▶'}
 let hist=[],redoS=[];
 const snap=()=>({T:T.slice(),L:L.slice(),PC:PC.slice(),pr:PR.map(r=>({...r})),w:W,h:H});
 function save(){hist.push(snap());if(hist.length>40)hist.shift();redoS=[];updBtns()}
 function restore(s){if(s.w===W&&s.h===H){T.set(s.T);L.set(s.L);PC.set(s.PC);PR=s.pr.map(r=>({...r}))}else{blit(s.T,s.L,s.w,s.h);PC.fill(0);PR=[]}ST.fill(0);Q.length=0;DB=[];HT.fill(0)}
-function undo(){if(!hist.length)return;redoS.push(snap());restore(hist.pop());updBtns()}
-function redo(){if(!redoS.length)return;hist.push(snap());restore(redoS.pop());updBtns()}
+function undo(){if(MP.connected&&!MP.isHost){mpSendObject({type:'control',action:'undo'});return}if(!hist.length)return;redoS.push(snap());restore(hist.pop());updBtns()}
+function redo(){if(MP.connected&&!MP.isHost){mpSendObject({type:'control',action:'redo'});return}if(!redoS.length)return;hist.push(snap());restore(redoS.pop());updBtns()}
 function updBtns(){const a=hist.length?1:.35,b=redoS.length?1:.35;$('bu').style.opacity=$('bu2').style.opacity=a;$('br').style.opacity=$('br2').style.opacity=b}
-function clearAll(){save();T.fill(0);L.fill(0);HT.fill(0);PC.fill(0);PR=[];Q.length=0;DB=[];if(PP){PP.fill(0);TA.fill(0)}}
+function clearAll(){if(MP.connected&&!MP.isHost){mpSendObject({type:'control',action:'clear'});return}save();T.fill(0);L.fill(0);HT.fill(0);PC.fill(0);PR=[];Q.length=0;DB=[];if(PP){PP.fill(0);TA.fill(0)}}
 function frame(){const nf=performance.now();slow=nf-lf>38?true:nf-lf<24?false:slow;lf=nf;if(run){acc+=SPEED*(N<=120000&&!slow?2:1);let g=0;while(acc>=1&&g++<4){step();acc--}if(acc>=1)acc=0}if(down&&(tool==='brush'||tool==='cube'||tool==='heat'||tool==='paint'))dab(lx,ly);draw();fc++;if(!(fc&3))probe();const tn=performance.now();if(tn-ft>=500){const fs=Math.round(fc*1000/(tn-ft))+' FPS · '+(N/1000|0)+'k клеток';$('fps').textContent=fs;$('fps2').textContent=fs;fc=0;ft=tn}requestAnimationFrame(frame)}
 let fc=0,ft=performance.now(),slow=false,lf=performance.now();
 ui();document.body.classList.add('hud');setUI(.8);hudSync();layout();updBtns();frame();
+
+/* ---------- WebRTC multiplayer ---------- */
+function toggleMPPanel(){const p=$('mpPanel');p.classList.toggle('on');$('set').classList.remove('on')}
+function mpStatus(message,state='idle'){$('mpStatus').textContent=message;$('mpStatus').dataset.state=state}
+function mpShowError(error){console.error('[s&lab multiplayer]',error);mpStatus('Ошибка: '+(error&&error.message?error.message:String(error)),'error');toast('Ошибка мультиплеера')}
+function mpEncodeCode(desc){const bytes=new TextEncoder().encode(JSON.stringify({type:desc.type,sdp:desc.sdp}));let binary='';for(let i=0;i<bytes.length;i+=0x8000)binary+=String.fromCharCode(...bytes.subarray(i,i+0x8000));return btoa(binary)}
+function mpDecodeCode(code){const binary=atob(code.trim().replace(/\s+/g,''));const bytes=new Uint8Array(binary.length);for(let i=0;i<binary.length;i++)bytes[i]=binary.charCodeAt(i);const obj=JSON.parse(new TextDecoder().decode(bytes));if(!obj||!['offer','answer'].includes(obj.type)||typeof obj.sdp!=='string')throw new Error('Неверный код подключения');return obj}
+function mpWaitIce(pc){return new Promise(resolve=>{if(pc.iceGatheringState==='complete'){resolve();return}let done=false;const finish=()=>{if(done)return;done=true;pc.removeEventListener('icegatheringstatechange',check);clearTimeout(timer);resolve()};const check=()=>{if(pc.iceGatheringState==='complete')finish()};pc.addEventListener('icegatheringstatechange',check);const timer=setTimeout(finish,12000)})}
+function mpCloseTransport(){const resumeGuest=!!MP.pc&&!MP.isHost;if(MP.snapshotTimer){clearInterval(MP.snapshotTimer);MP.snapshotTimer=0}MP.snapshotBusy=false;MP.assembly=null;MP.guestDrawing=false;MP.guestLast=null;MP.remoteStroke=null;if(MP.dc){MP.dc.onclose=null;MP.dc.onmessage=null;try{MP.dc.close()}catch(e){}MP.dc=null}if(MP.pc){MP.pc.onconnectionstatechange=null;MP.pc.ondatachannel=null;try{MP.pc.close()}catch(e){}MP.pc=null}MP.connected=false;MP.isHost=false;MP.remoteRunning=true;if(resumeGuest){run=true;$('bp').textContent=$('bp2').textContent='⏸'}}
+function mpDisconnect(){const wasGuest=!!MP.pc&&!MP.isHost;mpCloseTransport();if(wasGuest)layout();mpStatus('Отключено','idle');toast('Мультиплеер отключён')}
+function mpMakePeer(isHost){mpCloseTransport();MP.isHost=isHost;const pc=new RTCPeerConnection({iceServers:[{urls:'stun:stun.l.google.com:19302'},{urls:'stun:stun1.l.google.com:19302'}]});MP.pc=pc;pc.onconnectionstatechange=()=>{if(pc!==MP.pc)return;if(pc.connectionState==='failed'){mpStatus('Не удалось соединиться. Возможно, сети нужен TURN-сервер.','error')}else if(pc.connectionState==='disconnected'){mpStatus('Связь прервалась, пытаемся восстановить…','error')}else if(pc.connectionState==='connecting'){mpStatus('Устанавливаем соединение…')}};pc.oniceconnectionstatechange=()=>{if(pc!==MP.pc)return;if(pc.iceConnectionState==='failed')mpStatus('ICE-соединение не удалось. В этой сети может понадобиться TURN.','error')};if(isHost){const dc=pc.createDataChannel('slab-world',{ordered:true});mpBindChannel(dc)}else pc.ondatachannel=e=>mpBindChannel(e.channel);return pc}
+function mpBindChannel(dc){MP.dc=dc;dc.binaryType='arraybuffer';dc.onopen=()=>{if(dc!==MP.dc)return;MP.connected=true;mpStatus(MP.isHost?'Комната создана · ты хост':'Подключено · ты гость','online');toast('Мультиплеер подключён');if(MP.isHost){mpSendSnapshot();MP.snapshotTimer=setInterval(mpSendSnapshot,150)}else{run=false;MP.remoteRunning=true;$('bp').textContent=$('bp2').textContent='⏸';layout()}};dc.onclose=()=>{if(dc!==MP.dc)return;const wasGuest=!MP.isHost;MP.connected=false;MP.remoteStroke=null;if(MP.snapshotTimer){clearInterval(MP.snapshotTimer);MP.snapshotTimer=0}if(wasGuest){run=true;$('bp').textContent=$('bp2').textContent='⏸'}mpStatus('Соединение закрыто','idle')};dc.onerror=e=>{console.warn('DataChannel error',e);mpStatus('Ошибка канала связи','error')};dc.onmessage=e=>{if(typeof e.data!=='string')return;if(e.data.startsWith('S|')){mpReceiveSnapshotChunk(e.data);return}let m;try{m=JSON.parse(e.data)}catch(err){return}mpHandleMessage(m)}}
+async function mpCreateRoom(){try{$('mpOfferOut').value='';$('mpAnswerIn').value='';const pc=mpMakePeer(true);mpStatus('Создаём комнату…');const offer=await pc.createOffer();await pc.setLocalDescription(offer);mpStatus('Собираем параметры подключения…');await mpWaitIce(pc);if(!pc.localDescription.sdp.includes('a=candidate:'))throw new Error('STUN не получил сетевые адреса. Проверь интернет или попробуй другую сеть.');$('mpOfferOut').value=mpEncodeCode(pc.localDescription);mpStatus('Код комнаты готов. Отправь его другу.','idle')}catch(e){mpShowError(e)}}
+async function mpJoinRoom(){try{const offer=mpDecodeCode($('mpOfferIn').value);if(offer.type!=='offer')throw new Error('Нужен код комнаты от хоста');if(!offer.sdp.includes('a=candidate:'))throw new Error('В коде комнаты нет сетевых адресов. Попроси хоста создать новую комнату.');$('mpAnswerOut').value='';const pc=mpMakePeer(false);mpStatus('Подключаемся к комнате…');await pc.setRemoteDescription(offer);const answer=await pc.createAnswer();await pc.setLocalDescription(answer);mpStatus('Собираем ответ…');await mpWaitIce(pc);if(!pc.localDescription.sdp.includes('a=candidate:'))throw new Error('STUN не получил сетевые адреса. Проверь интернет или попробуй другую сеть.');$('mpAnswerOut').value=mpEncodeCode(pc.localDescription);mpStatus('Ответ готов. Отправь его хосту.','idle')}catch(e){mpShowError(e)}}
+async function mpAcceptAnswer(){try{if(!MP.pc||!MP.isHost)throw new Error('Сначала создай комнату');const answer=mpDecodeCode($('mpAnswerIn').value);if(answer.type!=='answer')throw new Error('Нужен ответный код от друга');await MP.pc.setRemoteDescription(answer);mpStatus('Ответ принят. Устанавливаем соединение…')}catch(e){mpShowError(e)}}
+async function mpCopyCode(id){const el=$(id);if(!el.value){toast('Сначала создай код');return}try{await navigator.clipboard.writeText(el.value);toast('Код скопирован')}catch(e){el.focus();el.select();try{document.execCommand('copy');toast('Код скопирован')}catch(err){toast('Выдели и скопируй код вручную')}}}
+function mpSendObject(obj){if(!MP.connected||!MP.dc||MP.dc.readyState!=='open')return false;try{MP.dc.send(JSON.stringify(obj));return true}catch(e){console.warn('MP send failed',e);return false}}
+function mpSendDraw(phase,p){const msg={type:'draw',phase,x:p[0],y:p[1]};if(phase==='start')msg.cfg={tool,mat,erase,size:+$('sz').value,shape,color:pcRGB()};mpSendObject(msg)}
+function mpAlign(n,a){return Math.ceil(n/a)*a}
+function mpPackSnapshot(){const n=N,m=PW*PH,pr=PR.slice(0,2000);let off=32;const entries=[];for(const a of [T,L,HT,PC,NZ,PP,TA]){off=mpAlign(off,a.BYTES_PER_ELEMENT);entries.push({a,off});off+=a.byteLength}off=mpAlign(off,4);const prOff=off;off+=pr.length*24;const out=new Uint8Array(off),dv=new DataView(out.buffer);out.set([83,76,77,80],0);dv.setUint16(4,1,true);dv.setUint16(6,32,true);dv.setUint32(8,W,true);dv.setUint32(12,H,true);dv.setUint32(16,fr,true);dv.setUint8(20,ovl);dv.setUint8(21,run?1:0);dv.setUint16(22,pr.length,true);dv.setFloat32(24,SPEED,true);dv.setInt32(28,WIND,true);for(const e of entries)out.set(new Uint8Array(e.a.buffer,e.a.byteOffset,e.a.byteLength),e.off);let q=prOff;for(const r of pr){for(const v of [r.sx,r.sy,r.ex,r.ey,r.r,r.t||0]){dv.setInt32(q,v|0,true);q+=4}}return out}
+async function mpCompress(bytes){if(typeof CompressionStream!=='function')return{bytes,compressed:false};try{const stream=new Blob([bytes]).stream().pipeThrough(new CompressionStream('gzip'));return{bytes:new Uint8Array(await new Response(stream).arrayBuffer()),compressed:true}}catch(e){return{bytes,compressed:false}}}
+async function mpDecompress(bytes,compressed){if(!compressed)return bytes;if(typeof DecompressionStream!=='function')throw new Error('Браузер не поддерживает распаковку синхронизации');const stream=new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'));return new Uint8Array(await new Response(stream).arrayBuffer())}
+function mpToBase64(bytes){let binary='';for(let i=0;i<bytes.length;i+=0x8000)binary+=String.fromCharCode(...bytes.subarray(i,i+0x8000));return btoa(binary)}
+function mpFromBase64(text){const binary=atob(text),out=new Uint8Array(binary.length);for(let i=0;i<binary.length;i++)out[i]=binary.charCodeAt(i);return out}
+async function mpWaitBufferLow(dc){if(dc.bufferedAmount<400000)return;dc.bufferedAmountLowThreshold=200000;await new Promise(resolve=>{let done=false;const finish=()=>{if(done)return;done=true;clearTimeout(timer);dc.removeEventListener('bufferedamountlow',finish);resolve()};dc.addEventListener('bufferedamountlow',finish,{once:true});const timer=setTimeout(finish,12000)})}
+async function mpSendSnapshot(){if(!MP.connected||!MP.isHost||!MP.dc||MP.dc.readyState!=='open'||MP.snapshotBusy)return;MP.snapshotBusy=true;const dc=MP.dc;try{const raw=mpPackSnapshot(),packed=await mpCompress(raw);if(!MP.connected||MP.dc!==dc||dc.readyState!=='open')return;const b64=mpToBase64(packed.bytes),id=++MP.snapshotId,chunkSize=9000,total=Math.ceil(b64.length/chunkSize);for(let i=0;i<total;i++){await mpWaitBufferLow(dc);if(!MP.connected||MP.dc!==dc||dc.readyState!=='open')return;dc.send('S|'+id+'|'+i+'|'+total+'|'+(packed.compressed?'1':'0')+'|'+b64.slice(i*chunkSize,(i+1)*chunkSize))}}catch(e){console.warn('Snapshot failed',e)}finally{MP.snapshotBusy=false}}
+function mpReceiveSnapshotChunk(packet){if(MP.isHost)return;const parts=packet.split('|');if(parts.length<6)return;const id=+parts[1],index=+parts[2],total=+parts[3],compressed=parts[4]==='1',chunk=parts.slice(5).join('|');if(!Number.isInteger(total)||total<1||total>2000||index<0||index>=total)return;if(!MP.assembly||MP.assembly.id!==id)MP.assembly={id,total,compressed,parts:new Array(total),count:0};const a=MP.assembly;if(a.total!==total||a.compressed!==compressed)return;if(a.parts[index]===undefined){a.parts[index]=chunk;a.count++}if(a.count===a.total){MP.assembly=null;(async()=>{try{const packed=mpFromBase64(a.parts.join('')),raw=await mpDecompress(packed,a.compressed);mpApplySnapshot(raw)}catch(e){console.error('Snapshot decode failed',e)}})()}}
+function mpApplySnapshot(raw){if(raw.length<32)throw new Error('Повреждённый снимок мира');const dv=new DataView(raw.buffer,raw.byteOffset,raw.byteLength);if(raw[0]!==83||raw[1]!==76||raw[2]!==77||raw[3]!==80||dv.getUint16(4,true)!==1)throw new Error('Неизвестный формат мира');const header=dv.getUint16(6,true),w=dv.getUint32(8,true),h=dv.getUint32(12,true),newFr=dv.getUint32(16,true),newOvl=dv.getUint8(20),newRun=!!dv.getUint8(21),prCount=dv.getUint16(22,true),newSpeed=dv.getFloat32(24,true),newWind=dv.getInt32(28,true);if(!w||!h||w*h>1200000||header<32||prCount>2000)throw new Error('Недопустимый размер мира');const n=w*h,pw=(w+3)>>2,ph=(h+3)>>2,m=pw*ph;if(w!==W||h!==H){W=w;H=h;N=n;cv.width=W;cv.height=H;img=ctx.createImageData(W,H);px=new Uint32Array(img.data.buffer);T=new Uint8Array(N);L=new Int16Array(N);ST=new Uint32Array(N);NZ=new Uint8Array(N);HT=new Uint8Array(N);PC=new Uint32Array(N);aalloc()}let off=header;const take=(target)=>{off=mpAlign(off,target.BYTES_PER_ELEMENT);if(off+target.byteLength>raw.length)throw new Error('Неполный снимок мира');new Uint8Array(target.buffer,target.byteOffset,target.byteLength).set(raw.subarray(off,off+target.byteLength));off+=target.byteLength};take(T);take(L);take(HT);take(PC);take(NZ);take(PP);take(TA);off=mpAlign(off,4);if(off+prCount*24>raw.length)throw new Error('Неполный список насосов');PR=[];for(let i=0;i<prCount;i++){const a=[];for(let k=0;k<6;k++){a.push(dv.getInt32(off,true));off+=4}PR.push({sx:a[0],sy:a[1],ex:a[2],ey:a[3],r:a[4],t:a[5]})}fr=newFr;ovl=newOvl;SPEED=Number.isFinite(newSpeed)?Math.max(.1,Math.min(4,newSpeed)):1;WIND=newWind;MP.remoteRunning=newRun;run=false;$('bp').textContent=$('bp2').textContent=newRun?'⏸':'▶';if($('ovb'))$('ovb').textContent=['Нет','Давление','Температура'][ovl]||'Нет';ST.fill(0);Q.length=0;DB=[];PACT=false;layout()}
+function mpRunRemoteDraw(msg){if(!MP.isHost)return;if(msg.phase==='start'){const c=msg.cfg||{};if(!['brush','cube','line','rect','frame','fill','heat','paint'].includes(c.tool))return;MP.remoteStroke={tool:c.tool,mat:Math.max(0,Math.min(defs.length-1,c.mat|0)),erase:!!c.erase,size:Math.max(0,Math.min(24,c.size|0)),shape:['rect','tri','ball','dia','star','heart'].includes(c.shape)?c.shape:'rect',color:c.color>>>0,sx:msg.x|0,sy:msg.y|0,lx:msg.x|0,ly:msg.y|0,pidx:0,route:null};save()}const r=MP.remoteStroke;if(!r)return;const old={tool,mat,erase,shape,pidx,curRoute,sz:$('sz').value,hsv:[ph,ps,pv]};try{tool=r.tool;mat=r.mat;erase=r.erase;shape=r.shape;$('sz').value=r.size;[ph,ps,pv]=rgb2hsv(r.color);pidx=r.pidx;curRoute=r.route;if(msg.phase==='start'){if(tool==='fill')fillAt(r.sx,r.sy);else if(tool==='brush'||tool==='cube'||tool==='heat'||tool==='paint')dab(r.sx,r.sy)}else if(msg.phase==='move'){const x=Math.max(0,Math.min(W-1,msg.x|0)),y=Math.max(0,Math.min(H-1,msg.y|0));if(tool==='brush'||tool==='cube'||tool==='heat'||tool==='paint')ln(r.lx,r.ly,x,y,dab);r.lx=x;r.ly=y}else if(msg.phase==='end'){const x=Math.max(0,Math.min(W-1,msg.x|0)),y=Math.max(0,Math.min(H-1,msg.y|0));if(tool==='line'){if(cm()===PUMP){PR.push({sx:r.sx,sy:r.sy,ex:x,ey:y,r:r.size,t:0});let kk=0;ln(r.sx,r.sy,x,y,(a,b)=>{pidx=kk++;brush(a,b,1,0)})}else ln(r.sx,r.sy,x,y,(a,b)=>brush(a,b,1,0))}else if(tool==='rect'||tool==='frame')rectDraw(r.sx,r.sy,x,y,tool==='frame');MP.remoteStroke=null}else if(msg.phase==='cancel'){MP.remoteStroke=null}r.pidx=pidx;r.route=curRoute}catch(e){console.warn('Remote drawing failed',e)}finally{tool=old.tool;mat=old.mat;erase=old.erase;shape=old.shape;pidx=old.pidx;curRoute=old.curRoute;$('sz').value=old.sz;[ph,ps,pv]=old.hsv}}
+function mpHandleMessage(m){if(!m||typeof m!=='object')return;if(m.type==='draw'&&MP.isHost){mpRunRemoteDraw(m);return}if(m.type==='control'&&MP.isHost){if(m.action==='pause')pause();else if(m.action==='clear')clearAll();else if(m.action==='undo')undo();else if(m.action==='redo')redo();return}}
 const win=$('win');let fl={x:0,y:0,w:0,h:0},wd=null,rs=null,sp=false,rd=null;
 const clampFl=()=>{fl.w=Math.max(220,Math.min(fl.w,innerWidth-8));fl.h=Math.max(140,Math.min(fl.h,innerHeight-8));fl.x=Math.max(4,Math.min(fl.x,innerWidth-fl.w-4));fl.y=Math.max(4,Math.min(fl.y,innerHeight-fl.h-4))};
 function applyFl(){clampFl();const s=win.style;s.left=fl.x+'px';s.top=fl.y+'px';s.width=fl.w+'px';s.height=fl.h+'px'}
